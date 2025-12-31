@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Mensaje Cifrado</title>
+    <!-- Librería de Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <style>
+      :root {
+        --bg: #0b0f14;
+        --text: #e7e7e7;
+        --muted: #a9b0bb;
+        --gold: #d6b15e;
+        --wood1: #5b3a1d;
+        --wood2: #3b2412;
+        --metal: #2a2f37;
+        --paper: #d8c39b;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: radial-gradient(
+          1200px 700px at 50% 30%, 
+          #141c27,
+          var(--bg)
+        );
+        color: var(--text);
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial,
+          sans-serif;
+      }
+
+      .wrap {
+        width: min(980px, 92vw);
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 24px;
+        align-items: center;
+      }
+
+      .panel {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 18px;
+        padding: 22px;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 22px;
+        letter-spacing: 0.3px;
+      }
+      p {
+        margin: 8px 0;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .cipher-box {
+        margin-top: 14px;
+        padding: 14px;
+        border-radius: 14px;
+        background: rgba(0, 0, 0, 0.25);
+        border: 1px dashed rgba(214, 177, 94, 0.45);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", monospace;
+        color: #f0e6cf;
+      }
+
+      .row {
+        display: flex;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      input {
+        flex: 1;
+        padding: 12px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(0, 0, 0, 0.25);
+        color: var(--text);
+        outline: none;
+        font-size: 14px;
+      }
+      input:focus {
+        border-color: rgba(214, 177, 94, 0.55);
+        box-shadow: 0 0 0 4px rgba(214, 177, 94, 0.12);
+      } /* Casillas individuales para contraseña antigua */
+      .code-boxes {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        margin-top: 20px;
+      }
+
+      .code-box {
+        width: 45px;
+        height: 55px;
+        background: rgba(0, 0, 0, 0.4);
+        border: 2px solid rgba(214, 177, 94, 0.4);
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--gold);
+        text-transform: uppercase;
+        font-family: "Courier New", monospace;
+        box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3),
+          0 2px 4px rgba(0, 0, 0, 0.2);
+        transition: all 200ms ease;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .code-box:hover {
+        border-color: rgba(214, 177, 94, 0.6);
+        background: rgba(0, 0, 0, 0.5);
+      }
+
+      .code-box.active {
+        border-color: rgba(214, 177, 94, 0.9);
+        box-shadow: 0 0 0 3px rgba(214, 177, 94, 0.2),
+          inset 0 2px 8px rgba(0, 0, 0, 0.3);
+        transform: translateY(-2px);
+      }
+
+      .code-box.filled {
+        background: rgba(214, 177, 94, 0.15);
+        border-color: rgba(214, 177, 94, 0.7);
+      }
+
+      .code-box.space {
+        width: 20px;
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        pointer-events: none;
+      }
+
+      button {
+        padding: 12px 14px;
+        border-radius: 12px;
+        border: 1px solid rgba(214, 177, 94, 0.45);
+        background: rgba(214, 177, 94, 0.15);
+        color: var(--text);
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button:hover {
+        background: rgba(214, 177, 94, 0.22);
+      }
+
+      .hint {
+        margin-top: 10px;
+        font-size: 13px;
+        color: rgba(214, 177, 94, 0.9);
+        display: none;
+      }
+
+      /* ===== Cofre 3D (CSS) ===== */
+      .stage {
+        height: 420px;
+        display: grid;
+        place-items: center;
+        perspective: 900px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .chest {
+        width: 240px;
+        height: 180px;
+        position: relative;
+        transform-style: preserve-3d;
+        transform: rotateX(12deg) rotateY(-22deg);
+        transition: transform 700ms ease;
+      }
+
+      .chest:hover {
+        transform: rotateX(14deg) rotateY(-18deg) translateY(-2px);
+      }
+
+      .base,
+      .lid {
+        position: absolute;
+        left: 0;
+        width: 240px;
+        transform-style: preserve-3d;
+      }
+
+      .base {
+        top: 70px;
+        height: 110px;
+      }
+
+      .lid {
+        top: 0;
+        height: 90px;
+        transform-origin: 50% 100%;
+        transform: rotateX(0deg) translateZ(0px);
+        transition: transform 900ms cubic-bezier(0.2, 0.9, 0.2, 1);
+      }
+
+      .face {
+        position: absolute;
+        inset: 0;
+        border: 1px solid rgba(0, 0, 0, 0.25);
+        border-radius: 10px;
+        background: linear-gradient(145deg, var(--wood1), var(--wood2));
+        box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+      }
+
+      /* Caras base */
+      .base .front {
+        transform: translateZ(28px);
+      }
+      .base .back {
+        transform: rotateY(180deg) translateZ(28px);
+      }
+      .base .right {
+        transform: rotateY(90deg) translateZ(212px);
+        width: 56px;
+        left: auto;
+        right: -8px;
+      }
+      .base .left {
+        transform: rotateY(-90deg) translateZ(28px);
+        width: 56px;
+        left: -8px;
+      }
+      .base .top {
+        transform: rotateX(90deg) translateZ(28px);
+        height: 56px;
+        top: -8px;
+      }
+      .base .bottom {
+        transform: rotateX(-90deg) translateZ(82px);
+        height: 56px;
+        top: auto;
+        bottom: -8px;
+      }
+
+      /* Caras lid */
+      .lid .front {
+        transform: translateZ(28px);
+      }
+      .lid .back {
+        transform: rotateY(180deg) translateZ(28px);
+      }
+      .lid .right {
+        transform: rotateY(90deg) translateZ(212px);
+        width: 56px;
+        left: auto;
+        right: -8px;
+      }
+      .lid .left {
+        transform: rotateY(-90deg) translateZ(28px);
+        width: 56px;
+        left: -8px;
+      }
+      .lid .top {
+        transform: rotateX(90deg) translateZ(28px);
+        height: 56px;
+        top: -8px;
+        border-radius: 14px;
+      }
+      .lid .bottom {
+        transform: rotateX(-90deg) translateZ(34px);
+        height: 56px;
+        top: auto;
+        bottom: -8px;
+      }
+      .lock {
+        position: absolute;
+        left: 50%;
+        top: 110px;
+        transform: translateX(-50%) translateZ(40px);
+        width: 52px;
+        height: 44px;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #39404a, #20252c);
+        border: 1px solid rgba(214, 177, 94, 0.35);
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35),
+          inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+        display: grid;
+        place-items: center;
+        color: var(--gold);
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        user-select: none;
+        transition: all 300ms ease;
+      }
+
+      /* Animación del candado cuando falla */
+      .lock.shake {
+        animation: lockShake 500ms ease;
+      }
+      .lock.error {
+        background: linear-gradient(180deg, #4a2020, #2c1010);
+        border-color: rgba(255, 100, 100, 0.6);
+        color: #ff6666;
+      }
+
+      @keyframes lockShake {
+        0%,
+        100% {
+          transform: translateX(-50%) translateZ(40px) rotate(0deg);
+        }
+        10%,
+        30%,
+        50%,
+        70%,
+        90% {
+          transform: translateX(-50%) translateZ(40px) rotate(-5deg);
+        }
+        20%,
+        40%,
+        60%,
+        80% {
+          transform: translateX(-50%) translateZ(40px) rotate(5deg);
+        }
+      } /* Estado: abierto */
+      .chest.open .lid {
+        transform: rotateX(-115deg) translateY(-6px);
+      }
+      .chest.open .lock {
+        filter: brightness(1.2);
+        background: linear-gradient(180deg, #4a5520, #2c3310);
+        border-color: rgba(100, 255, 100, 0.6);
+        color: #66ff66;
+        animation: lockSuccess 800ms ease;
+      }
+
+      @keyframes lockSuccess {
+        0%,
+        100% {
+          transform: translateX(-50%) translateZ(40px) scale(1);
+        }
+        50% {
+          transform: translateX(-50%) translateZ(40px) scale(1.2);
+        }
+      }
+
+      /* Pergamino revelado */
+      .scroll {
+        position: absolute;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%) translateY(20px);
+        width: min(360px, 90%);
+        padding: 14px 16px;
+        border-radius: 14px;
+        background: linear-gradient(
+          180deg,
+          rgba(216, 195, 155, 0.95),
+          rgba(183, 160, 120, 0.95)
+        );
+        color: #241a12;
+        border: 1px solid rgba(0, 0, 0, 0.25);
+        box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 550ms ease, transform 550ms ease;
+      }
+      .scroll.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+        pointer-events: auto;
+      }
+      .scroll h2 {
+        margin: 0 0 6px;
+        font-size: 16px;
+      }
+      .scroll p {
+        margin: 0;
+        color: #2c2017;
+      }
+
+      /* Sello oficial */
+      .seal {
+        margin-top: 16px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(0, 0, 0, 0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
+
+      .seal-icon {
+        width: 45px;
+        height: 45px;
+        border: 2px solid rgba(139, 69, 19, 0.6);
+        border-radius: 50%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(
+          circle,
+          rgba(139, 69, 19, 0.2),
+          transparent
+        );
+        position: relative;
+        font-weight: 900;
+        color: rgba(139, 69, 19, 0.8);
+        font-size: 10px;
+        line-height: 1.1;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      }
+
+      .seal-icon::before {
+        content: "⚜";
+        font-size: 20px;
+        display: block;
+      }
+
+      .seal-text {
+        font-size: 9px;
+        font-weight: 700;
+        color: rgba(139, 69, 19, 0.9);
+        text-align: center;
+        line-height: 1.3;
+        letter-spacing: 0.5px;
+      }
+
+      .seal-text .org {
+        display: block;
+        font-size: 8px;
+        font-weight: 600;
+        margin-top: 2px;
+        opacity: 0.7;
+      }
+
+      .status {
+        margin-top: 10px;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.85);
+        min-height: 18px;
+      }
+
+      /* Overlay de meme */
+      .meme-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.85);
+        display: grid;
+        place-items: center;
+        z-index: 1000;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 400ms ease;
+      }
+      .meme-overlay.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .meme-overlay img {
+        max-width: 90vw;
+        max-height: 90vh;
+        border-radius: 12px;
+        box-shadow: 0 20px 80px rgba(0, 0, 0, 0.6);
+        animation: memePopIn 500ms cubic-bezier(0.2, 0.9, 0.2, 1);
+      }
+      @keyframes memePopIn {
+        from {
+          transform: scale(0.7) rotate(-5deg);
+          opacity: 0;
+        }
+        to {
+          transform: scale(1) rotate(0deg);
+          opacity: 1;
+        }
+      } /* Partículas de fondo sutiles */
+      .particles {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        overflow: hidden;
+      }
+
+      .particle {
+        position: absolute;
+        width: 2px;
+        height: 2px;
+        background: rgba(214, 177, 94, 0.25);
+        border-radius: 50%;
+        animation: float linear infinite;
+      }
+
+      @keyframes float {
+        0% {
+          transform: translateY(100vh) translateX(0);
+          opacity: 0;
+        }
+        10% {
+          opacity: 0.3;
+        }
+        90% {
+          opacity: 0.3;
+        }
+        100% {
+          transform: translateY(-10vh) translateX(var(--drift));
+          opacity: 0;
+        }
+      }
+
+      @media (max-width: 860px) {
+        .wrap {
+          grid-template-columns: 1fr;
+        }
+        .stage {
+          height: 360px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Partículas de fondo -->
+    <div class="particles" id="particles"></div>
+
+    <div class="wrap">
+      <section class="panel">
+        <h1>Archivo clasificado</h1>
+        <p>
+          Descifra el mensaje para abrir el cofre. Si fallas, la máquina no se
+          inmuta.
+        </p>
+        <div class="cipher-box" id="cipherText"></div>
+
+        <div class="code-boxes" id="codeBoxes"></div>
+
+        <div class="row">
+          <button id="tryBtn" type="button">Probar Combinación</button>
+        </div>
+
+        <div class="status" id="status"></div>
+        <div class="hint" id="hint"></div>
+      </section>
+
+      <section class="panel stage">
+        <div class="chest" id="chest" aria-label="Cofre">
+          <div class="lid">
+            <div class="face front"></div>
+            <div class="face back"></div>
+            <div class="face right"></div>
+            <div class="face left"></div>
+            <div class="face top"></div>
+            <div class="face bottom"></div>
+          </div>
+
+          <div class="base">
+            <div class="face front"></div>
+            <div class="face back"></div>
+            <div class="face right"></div>
+            <div class="face left"></div>
+            <div class="face top"></div>
+            <div class="face bottom"></div>
+          </div>
+
+          <div class="lock">OK</div>
+        </div>
+        <div class="scroll" id="scroll">
+          <h2>Mensaje</h2>
+          <p id="rewardText"></p>
+          <div class="seal">
+            <div class="seal-icon">
+              <span style="font-size: 7px; margin-top: -2px">OFICIAL</span>
+            </div>
+            <div class="seal-text">
+              CONSEJO SUPREMO<br />
+              DE FELICITACIONES
+              <span class="org">EST. 2025</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Overlay para mostrar memes al fallar -->
+    <div class="meme-overlay" id="memeOverlay">
+      <img id="memeImage" src="" alt="Meme" />
+    </div>
+
+    <script>
+      /**
+       * En un juego así, lo importante es:
+       * - Normalizar texto (mayúsculas/minúsculas y tildes) para que no falle por detalles.
+       * - Mantener el "secreto" lo suficiente para un amigo secreto (no seguridad real).
+       * - Animación y feedback: el valor está en la experiencia.
+       */
+
+      // Configuración del desafío
+      const SHIFT = 3; // Puedes cambiarlo a 5, 7, 13, etc.
+      const REWARD_MESSAGE =
+        "Estimado Roberto, espero que tengas un excelente 2026. " +
+        "Que venga cargado de salud, calma, buenos desafíos y hartos logros. " +
+        "Gracias por apañar en el trabajo. ¡Un abrazo!"; // Texto base que el usuario debe descubrir (puede ser una frase clave corta)
+      const SECRET_PLAINTEXT = "ABRIR COFRE";
+
+      // Mensajes dinámicos divertidos para cuando falla
+      const FUNNY_MESSAGES = [
+        "¡Casi! (mentira) 😏",
+        "Roberto, no es tu día... 🤷‍♂️",
+        "El cofre se ríe de ti 😂",
+        "Inténtalo de nuevo, campeón 💪",
+        "¿Seguro que sabes descifrar? 🤔",
+        "Nope. Esa no es la clave. ❌",
+        "Tan cerca y tan lejos... 🎯",
+        "El cofre sigue cerrado 🔒",
+        "¿Será que necesitas ayuda? 🆘",
+        "¡Ups! Incorrecto de nuevo 🙈",
+      ];
+
+      // Helpers: normalización robusta para español (ignora tildes y espacios extras)
+      function normalizeText(s) {
+        return (s || "")
+          .trim()
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "") // elimina diacríticos
+          .replace(/\s+/g, " "); // colapsa espacios
+      }
+
+      // Cifrado César clásico A-Z (solo letras latinas básicas)
+      function caesarCipher(input, shift) {
+        const A = "A".charCodeAt(0);
+        const Z = "Z".charCodeAt(0);
+        const a = "a".charCodeAt(0);
+        const z = "z".charCodeAt(0);
+
+        const mod = (n, m) => ((n % m) + m) % m;
+
+        return Array.from(input)
+          .map((ch) => {
+            const code = ch.charCodeAt(0);
+
+            // Mayúsculas
+            if (code >= A && code <= Z) {
+              const moved = A + mod(code - A + shift, 26);
+              return String.fromCharCode(moved);
+            }
+
+            // Minúsculas
+            if (code >= a && code <= z) {
+              const moved = a + mod(code - a + shift, 26);
+              return String.fromCharCode(moved);
+            }
+
+            // Otros caracteres se dejan igual (espacios, símbolos)
+            return ch;
+          })
+          .join("");
+      } // Generamos el texto cifrado que verá el usuario
+      const cipher = caesarCipher(SECRET_PLAINTEXT, SHIFT);
+
+      // Lista de memes disponibles
+      const MEMES = [
+        "MEMES/MEME1.png",
+        "MEMES/MEME2.png",
+        "MEMES/MEME3.png",
+        "MEMES/MEME4.png",
+        "MEMES/MEME5.png",
+      ]; // UI
+      const cipherTextEl = document.getElementById("cipherText");
+      const codeBoxesEl = document.getElementById("codeBoxes");
+      const tryBtn = document.getElementById("tryBtn");
+      const statusEl = document.getElementById("status");
+      const chestEl = document.getElementById("chest");
+      const scrollEl = document.getElementById("scroll");
+      const rewardTextEl = document.getElementById("rewardText");
+      const hintEl = document.getElementById("hint");
+      const memeOverlayEl = document.getElementById("memeOverlay");
+      const memeImageEl = document.getElementById("memeImage");
+      const lockEl = document.querySelector(".lock");
+
+      cipherTextEl.textContent = `Mensaje cifrado: ${cipher}`;
+      rewardTextEl.textContent = REWARD_MESSAGE;
+      let attempts = 0;
+      let opened = false;
+
+      // ===== SISTEMA DE CASILLAS ANTIGUAS =====
+      let currentBoxIndex = 0;
+      const boxes = [];
+
+      function createCodeBoxes() {
+        const password = SECRET_PLAINTEXT;
+        codeBoxesEl.innerHTML = "";
+        boxes.length = 0;
+
+        for (let i = 0; i < password.length; i++) {
+          const box = document.createElement("div");
+
+          if (password[i] === " ") {
+            // Espacio entre palabras
+            box.className = "code-box space";
+          } else {
+            box.className = "code-box";
+            box.dataset.index = boxes.length;
+            box.textContent = "";
+
+            // Click para seleccionar casilla
+            box.addEventListener("click", () => {
+              currentBoxIndex = parseInt(box.dataset.index);
+              updateActiveBox();
+            });
+
+            boxes.push(box);
+          }
+
+          codeBoxesEl.appendChild(box);
+        }
+
+        updateActiveBox();
+      }
+
+      function updateActiveBox() {
+        boxes.forEach((box, idx) => {
+          box.classList.remove("active");
+          if (idx === currentBoxIndex) {
+            box.classList.add("active");
+          }
+        });
+      }
+
+      function setBoxValue(index, value) {
+        if (index >= 0 && index < boxes.length) {
+          boxes[index].textContent = value.toUpperCase();
+          boxes[index].classList.add("filled");
+        }
+      }
+
+      function clearBox(index) {
+        if (index >= 0 && index < boxes.length) {
+          boxes[index].textContent = "";
+          boxes[index].classList.remove("filled");
+        }
+      }
+      function getCurrentPassword() {
+        // Reconstruir la contraseña insertando el espacio en la posición correcta
+        let result = "";
+        let boxIndex = 0;
+
+        for (let i = 0; i < SECRET_PLAINTEXT.length; i++) {
+          if (SECRET_PLAINTEXT[i] === " ") {
+            result += " ";
+          } else {
+            result += boxes[boxIndex]?.textContent || " ";
+            boxIndex++;
+          }
+        }
+
+        return result;
+      }
+
+      // Navegación con teclado
+      document.addEventListener("keydown", (e) => {
+        if (opened) return;
+
+        const key = e.key.toUpperCase();
+
+        // Solo letras
+        if (key.length === 1 && key >= "A" && key <= "Z") {
+          setBoxValue(currentBoxIndex, key);
+          if (currentBoxIndex < boxes.length - 1) {
+            currentBoxIndex++;
+            updateActiveBox();
+          }
+          e.preventDefault();
+        }
+        // Backspace
+        else if (e.key === "Backspace") {
+          if (boxes[currentBoxIndex].textContent) {
+            clearBox(currentBoxIndex);
+          } else if (currentBoxIndex > 0) {
+            currentBoxIndex--;
+            clearBox(currentBoxIndex);
+          }
+          updateActiveBox();
+          e.preventDefault();
+        }
+        // Flechas
+        else if (e.key === "ArrowLeft" && currentBoxIndex > 0) {
+          currentBoxIndex--;
+          updateActiveBox();
+          e.preventDefault();
+        } else if (
+          e.key === "ArrowRight" &&
+          currentBoxIndex < boxes.length - 1
+        ) {
+          currentBoxIndex++;
+          updateActiveBox();
+          e.preventDefault();
+        }
+        // Enter para probar
+        else if (e.key === "Enter") {
+          onTry();
+          e.preventDefault();
+        }
+      });
+
+      // Crear casillas al cargar
+      createCodeBoxes();
+
+      // ===== SISTEMA DE SONIDOS =====
+      // Crear contexto de audio para sonidos
+      const audioContext = new (window.AudioContext ||
+        window.webkitAudioContext)(); // Sonido de error (elegante, descendente)
+      function playErrorSound() {
+        // Primer tono (nota más alta)
+        const osc1 = audioContext.createOscillator();
+        const gain1 = audioContext.createGain();
+
+        osc1.connect(gain1);
+        gain1.connect(audioContext.destination);
+
+        osc1.frequency.setValueAtTime(800, audioContext.currentTime);
+        osc1.frequency.exponentialRampToValueAtTime(
+          400,
+          audioContext.currentTime + 0.15
+        );
+        osc1.type = "sine";
+
+        gain1.gain.setValueAtTime(0.15, audioContext.currentTime);
+        gain1.gain.exponentialRampToValueAtTime(
+          0.01,
+          audioContext.currentTime + 0.15
+        );
+
+        osc1.start(audioContext.currentTime);
+        osc1.stop(audioContext.currentTime + 0.15);
+
+        // Segundo tono (nota más baja, ligeramente después)
+        const osc2 = audioContext.createOscillator();
+        const gain2 = audioContext.createGain();
+
+        osc2.connect(gain2);
+        gain2.connect(audioContext.destination);
+
+        const startTime2 = audioContext.currentTime + 0.08;
+        osc2.frequency.setValueAtTime(600, startTime2);
+        osc2.frequency.exponentialRampToValueAtTime(300, startTime2 + 0.2);
+        osc2.type = "sine";
+
+        gain2.gain.setValueAtTime(0.12, startTime2);
+        gain2.gain.exponentialRampToValueAtTime(0.01, startTime2 + 0.2);
+
+        osc2.start(startTime2);
+        osc2.stop(startTime2 + 0.2);
+      }
+
+      // Sonido de éxito (melódico)
+      function playSuccessSound() {
+        const notes = [523.25, 659.25, 783.99]; // Do, Mi, Sol
+        notes.forEach((freq, index) => {
+          const oscillator = audioContext.createOscillator();
+          const gainNode = audioContext.createGain();
+
+          oscillator.connect(gainNode);
+          gainNode.connect(audioContext.destination);
+
+          oscillator.frequency.value = freq;
+          oscillator.type = "sine";
+
+          const startTime = audioContext.currentTime + index * 0.15;
+          gainNode.gain.setValueAtTime(0.2, startTime);
+          gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + 0.4);
+
+          oscillator.start(startTime);
+          oscillator.stop(startTime + 0.4);
+        });
+      }
+
+      // Sonido de cofre abriéndose
+      function playChestOpenSound() {
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+
+        oscillator.frequency.setValueAtTime(100, audioContext.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(
+          50,
+          audioContext.currentTime + 0.8
+        );
+        oscillator.type = "triangle";
+
+        gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(
+          0.01,
+          audioContext.currentTime + 0.8
+        );
+
+        oscillator.start(audioContext.currentTime);
+        oscillator.stop(audioContext.currentTime + 0.8);
+      }
+
+      // ===== SISTEMA DE CONFETTI =====
+      function launchConfetti() {
+        const duration = 3000;
+        const animationEnd = Date.now() + duration;
+        const defaults = {
+          startVelocity: 30,
+          spread: 360,
+          ticks: 60,
+          zIndex: 2000,
+        };
+
+        function randomInRange(min, max) {
+          return Math.random() * (max - min) + min;
+        }
+
+        const interval = setInterval(function () {
+          const timeLeft = animationEnd - Date.now();
+
+          if (timeLeft <= 0) {
+            return clearInterval(interval);
+          }
+
+          const particleCount = 50 * (timeLeft / duration);
+
+          confetti({
+            ...defaults,
+            particleCount,
+            origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
+          });
+          confetti({
+            ...defaults,
+            particleCount,
+            origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 },
+          });
+        }, 250);
+      }
+
+      // Sistema de memes sin repetición hasta mostrar todos
+      let memePool = [];
+
+      function shuffleMemes() {
+        // Crear una copia del array y barajarlo
+        memePool = [...MEMES];
+        for (let i = memePool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [memePool[i], memePool[j]] = [memePool[j], memePool[i]];
+        }
+      }
+
+      // Función para mostrar un meme sin repetir
+      function showRandomMeme() {
+        // Si se acabaron los memes, rebarajar
+        if (memePool.length === 0) {
+          shuffleMemes();
+        }
+
+        // Sacar el siguiente meme del pool
+        const nextMeme = memePool.pop();
+        memeImageEl.src = nextMeme;
+        memeOverlayEl.classList.add("show");
+
+        // Auto-cerrar después de 2.5 segundos
+        setTimeout(() => {
+          memeOverlayEl.classList.remove("show");
+        }, 2500);
+      } // Inicializar el pool de memes al cargar
+      shuffleMemes();
+
+      // ===== SISTEMA DE PARTÍCULAS DE FONDO =====
+      function createParticles() {
+        const particlesContainer = document.getElementById("particles");
+        const particleCount = 25; // Pocas partículas para que sea sutil
+
+        for (let i = 0; i < particleCount; i++) {
+          const particle = document.createElement("div");
+          particle.className = "particle";
+
+          // Posición horizontal aleatoria
+          particle.style.left = `${Math.random() * 100}%`;
+
+          // Tamaño aleatorio (muy pequeño)
+          const size = Math.random() * 2 + 1; // 1-3px
+          particle.style.width = `${size}px`;
+          particle.style.height = `${size}px`;
+
+          // Duración de animación aleatoria (muy lenta)
+          const duration = Math.random() * 15 + 20; // 20-35 segundos
+          particle.style.animationDuration = `${duration}s`;
+
+          // Delay aleatorio
+          particle.style.animationDelay = `${Math.random() * 10}s`;
+
+          // Drift horizontal aleatorio
+          const drift = (Math.random() - 0.5) * 100; // -50px a 50px
+          particle.style.setProperty("--drift", `${drift}px`);
+
+          particlesContainer.appendChild(particle);
+        }
+      }
+
+      // Crear partículas al cargar
+      createParticles();
+
+      // Permitir cerrar el meme haciendo clic en el overlay
+      memeOverlayEl.addEventListener("click", () => {
+        memeOverlayEl.classList.remove("show");
+      });
+      function openChest() {
+        if (opened) return;
+        opened = true;
+
+        // Efectos de éxito
+        playSuccessSound();
+        playChestOpenSound();
+        launchConfetti();
+
+        chestEl.classList.add("open");
+        lockEl.textContent = "✓";
+        statusEl.textContent = "🎉 ¡Clave correcta! Desbloqueando...";
+
+        // Pequeño delay para sincronizar animación y reveal
+        setTimeout(() => {
+          scrollEl.classList.add("show");
+          statusEl.textContent = "✨ Cofre abierto. Revisa el pergamino.";
+        }, 650);
+      }
+      function onTry() {
+        if (opened) return;
+
+        attempts += 1;
+
+        const user = normalizeText(getCurrentPassword());
+        const expected = normalizeText(SECRET_PLAINTEXT);
+        if (user === expected) {
+          openChest();
+          return;
+        }
+
+        // Respuesta incorrecta: efectos y animaciones
+        playErrorSound();
+
+        // Animar casillas con error
+        boxes.forEach((box) => {
+          box.style.animation = "none";
+          setTimeout(() => {
+            box.style.animation = "lockShake 500ms ease";
+          }, 10);
+        });
+
+        // Animar candado
+        lockEl.classList.add("shake", "error");
+        lockEl.textContent = "✗";
+        setTimeout(() => {
+          lockEl.classList.remove("shake", "error");
+          lockEl.textContent = "OK";
+        }, 500);
+
+        // Mensaje dinámico aleatorio
+        const randomMessage =
+          FUNNY_MESSAGES[Math.floor(Math.random() * FUNNY_MESSAGES.length)];
+        statusEl.textContent = randomMessage;
+
+        // Mostrar meme
+        showRandomMeme();
+
+        // Pistas progresivas (sin matar el juego)
+        if (attempts === 2) {
+          hintEl.style.display = "block";
+          hintEl.textContent = `💡 Pista: es un Cifrado César (shift ${SHIFT}).`;
+        } else if (attempts === 4) {
+          hintEl.style.display = "block";
+          hintEl.textContent = `💡 Pista extra: el mensaje tiene 2 palabras y está en mayúsculas.`;
+        }
+      }
+
+      tryBtn.addEventListener("click", onTry);
+    </script>
+  </body>
+</html>

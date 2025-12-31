@@ -1,0 +1,9 @@
+# Carpeta de backup
+BK/
+
+# Meme 6 no usado
+MEMES/MEME6.png
+
+# Archivos del sistema
+.DS_Store
+Thumbs.db
