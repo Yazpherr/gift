@@ -27,7 +27,7 @@
         display: grid;
         place-items: center;
         background: radial-gradient(
-          1200px 700px at 50% 30%, 
+          1200px 700px at 50% 30%,
           #141c27,
           var(--bg)
         );
@@ -762,11 +762,15 @@
         }
 
         return result;
-      }
-
-      // Navegación con teclado
+      } // Navegación con teclado
       document.addEventListener("keydown", (e) => {
         if (opened) return;
+
+        // Bloquear Enter si hay un meme visible
+        if (e.key === "Enter" && memeOverlayEl.classList.contains("show")) {
+          e.preventDefault();
+          return;
+        }
 
         const key = e.key.toUpperCase();
 
@@ -954,9 +958,7 @@
           const j = Math.floor(Math.random() * (i + 1));
           [memePool[i], memePool[j]] = [memePool[j], memePool[i]];
         }
-      }
-
-      // Función para mostrar un meme sin repetir
+      } // Función para mostrar un meme sin repetir
       function showRandomMeme() {
         // Si se acabaron los memes, rebarajar
         if (memePool.length === 0) {
@@ -968,10 +970,10 @@
         memeImageEl.src = nextMeme;
         memeOverlayEl.classList.add("show");
 
-        // Auto-cerrar después de 2.5 segundos
+        // Auto-cerrar después de 1.5 segundos (más corto)
         setTimeout(() => {
           memeOverlayEl.classList.remove("show");
-        }, 2500);
+        }, 1500);
       } // Inicializar el pool de memes al cargar
       shuffleMemes();
 
@@ -1005,15 +1007,11 @@
 
           particlesContainer.appendChild(particle);
         }
-      }
-
-      // Crear partículas al cargar
+      } // Crear partículas al cargar
       createParticles();
 
-      // Permitir cerrar el meme haciendo clic en el overlay
-      memeOverlayEl.addEventListener("click", () => {
-        memeOverlayEl.classList.remove("show");
-      });
+      // NO permitir cerrar el meme con clic ni teclas
+      // (solo se cierra automáticamente después del timeout)
       function openChest() {
         if (opened) return;
         opened = true;
